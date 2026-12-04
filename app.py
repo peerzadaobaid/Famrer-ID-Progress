@@ -19,6 +19,13 @@ from datetime import datetime, timedelta
 from functools import wraps
 from flask import Flask, Response, abort, render_template, request, jsonify, session, redirect, url_for, flash
 
+# v38 — Bandipora bucket-claimed data from the Buckets Un-Claimed Report xlsx.
+# {norm_key: {t: target, c: claimed, p: percentage achieved, u: unclaimed/pending}}
+try:
+    from bucket_claimed import BUCKET_CLAIMED
+except Exception:
+    BUCKET_CLAIMED = {}
+
 # =========================================================================
 # BAKED-IN DATA — targets, camp directors, first-bucket, tehsils
 # These are frozen in code; edit here (and commit) to change them.
@@ -812,6 +819,7 @@ def load_settings():
         "show_pending_entries_tehsil": False,  # extra flag — tehsil & village views only show pending when both this and the master are on
         "show_new_batch_villages": False,      # v27 — hide the 24 "Started 20 Oct" villages everywhere until enrollment data starts
         "new_batch_start_label": "20 Oct",     # v28 — label shown in the "Started …" badge for new-batch villages; admin can edit
+        "show_claimed_pct": False,             # v38 — bucket claimed % column (sourced from Buckets Un-Claimed Report xlsx); off until admin verifies
     }
     if not os.path.exists(SETTINGS_FILE):
         return defaults
@@ -1252,6 +1260,17 @@ def _build_nested_structure_fresh(skip_pending=False):
     for key, v in villages.items():
         v["newBatch"] = (key in NEW_BATCH_VILLAGE_KEYS)
 
+    # v38 — attach bucket-claimed % per village from BUCKET_CLAIMED lookup.
+    # Each entry carries: bucketTotal, bucketClaimed, claimedPct (0 if unknown).
+    for key, v in villages.items():
+        bc = BUCKET_CLAIMED.get(key)
+        if bc:
+            v["bucketTotal"]   = bc.get("t", 0)
+            v["bucketClaimed"] = bc.get("c", 0)
+            v["claimedPct"]    = bc.get("p", 0.0)
+        else:
+            v["bucketTotal"] = 0; v["bucketClaimed"] = 0; v["claimedPct"] = 0.0
+
     # v27 — if the admin has not yet released the new-batch villages for
     # viewing, drop them from the state entirely. They disappear from every
     # dashboard view (tehsil, village, camp director) and from the mirror.
@@ -1329,6 +1348,7 @@ def _build_nested_structure_fresh(skip_pending=False):
         tehsils[canon] = {
             "tehsil": canon, "target": 0, "issued": 0, "approved": 0,
             "issuedBaseline": 0, "approvedBaseline": 0, "pending": 0,
+            "bucketTotal": 0, "bucketClaimed": 0,   # v38
             "villagesBucketed": 0, "bucketed": 0,
             "totalVillages": TEHSIL_REFERENCE[canon]["totalVillages"],
             "totalSurveyNos": TEHSIL_REFERENCE[canon]["totalSurveyNos"],
@@ -1340,6 +1360,7 @@ def _build_nested_structure_fresh(skip_pending=False):
             tehsils[canon] = {
                 "tehsil": v["tehsil"], "target": 0, "issued": 0, "approved": 0,
                 "issuedBaseline": 0, "approvedBaseline": 0, "pending": 0,
+                "bucketTotal": 0, "bucketClaimed": 0,
                 "villagesBucketed": 0, "bucketed": 0,
                 "totalVillages": 0, "totalSurveyNos": 0, "villages": [],
             }
@@ -1350,9 +1371,14 @@ def _build_nested_structure_fresh(skip_pending=False):
         t["issuedBaseline"] += v["issuedBaseline"]
         t["approvedBaseline"] += v["approvedBaseline"]
         t["pending"] += v.get("pending", 0)
+        t["bucketTotal"]   += v.get("bucketTotal", 0)
+        t["bucketClaimed"] += v.get("bucketClaimed", 0)
         if v["issued"] > 0:
             t["villagesBucketed"] += 1
         t["villages"].append(v)
+    # v38 — tehsil-level claimed % (avoid div-by-zero)
+    for t in tehsils.values():
+        t["claimedPct"] = round(t["bucketClaimed"]/t["bucketTotal"]*100, 2) if t["bucketTotal"] > 0 else 0.0
     # Sort villages inside each tehsil by issue % desc
     for t in tehsils.values():
         t["villages"].sort(key=lambda v: (
@@ -1477,6 +1503,26 @@ def toggle_pending():
         except Exception:
             pass
     _invalidate_dashboard_cache()
+    return redirect(url_for("admin_home"))
+
+
+@app.route("/admin/toggle-claimed-pct", methods=["POST"])
+@admin_required
+def toggle_claimed_pct():
+    """v38 — show/hide the 'Claimed %' column (bucket claimed figures from the
+    Buckets Un-Claimed Report xlsx). Kept off by default so admin can verify
+    the data before exposing it to all viewers."""
+    s = load_settings()
+    s["show_claimed_pct"] = (request.form.get("show") == "yes")
+    save_settings(s)
+    if os.environ.get("GH_TOKEN") and os.environ.get("GH_REPO"):
+        try:
+            commit_to_github(SETTINGS_FILE, "data/portal_settings.json",
+                             "admin: {} claimed %% column".format(
+                                 "show" if s["show_claimed_pct"] else "hide"))
+        except Exception:
+            pass
+    _publish_mirror_quietly()
     return redirect(url_for("admin_home"))
 
 
