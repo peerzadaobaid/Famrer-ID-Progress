@@ -110,6 +110,32 @@
   {% endif %}  {# /pending_disabled gate on Dashboard columns card #}
 
   <div class="card" style="margin-top:20px">
+    <h2 style="font-size:16px;margin-bottom:8px;color:#1a3a5c">Buckets claimed % column</h2>
+    <p style="color:#556;font-size:13.5px;margin-bottom:14px">
+      Shows each village's <b>bucket claimed percentage</b> (sourced from the <i>Buckets Un-Claimed Report</i> xlsx — 122 Bandipora villages). Appears as the last column on every dashboard table with a light-blue tint. Totals footer shows the weighted district / tehsil / director average. Default is OFF so you can cross-check figures before exposing them to all viewers.
+    </p>
+
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 16px;background:{{ '#eef2ff' if settings.show_claimed_pct else '#f6f8fb' }};border:1px solid {{ '#b3cdf0' if settings.show_claimed_pct else '#c7d6ea' }};border-radius:8px">
+      <div>
+        <div style="font-weight:700;color:#1e40af;font-size:14px">🧺 Buckets claimed % — all dashboard tables</div>
+        <div style="color:#556;font-size:12px;margin-top:2px">
+          {% if settings.show_claimed_pct %}
+            <b>Currently visible</b> on tehsil, village, camp-director and camp-director-village tables. Villages not present in the xlsx show <code>0.0%</code>.
+          {% else %}
+            <b>Currently hidden</b> — turn on once the figures match your reference.
+          {% endif %}
+        </div>
+      </div>
+      <form method="POST" action="{{ url_for('toggle_claimed_pct') }}">
+        <input type="hidden" name="show" value="{{ 'no' if settings.show_claimed_pct else 'yes' }}">
+        <button type="submit" class="submit" style="padding:9px 18px;background:{{ '#1e40af' if settings.show_claimed_pct else 'linear-gradient(135deg, #1a3a5c 0%, #305496 100%)' }}">
+          {% if settings.show_claimed_pct %}Hide column{% else %}Show column{% endif %}
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:20px">
     <h2 style="font-size:16px;margin-bottom:8px;color:#1a3a5c">Newly added villages ({{ new_batch_count }})</h2>
     <p style="color:#556;font-size:13.5px;margin-bottom:14px">
       These are the villages added to the portal to complete district coverage (124 total). They haven't started AGRISTACK farmer-ID generation yet. Keep them hidden until generation begins — flip the toggle once they're ready to be shown on every dashboard. Applies to the admin dashboard, tehsil / village views, and the public mirror.
