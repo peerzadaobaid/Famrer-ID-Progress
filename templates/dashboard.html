@@ -159,6 +159,10 @@
     /* Admin toggle: Pending visible for CD views but hidden on tehsil/village views */
     .pending-col-tehsil { display: none !important; }
     {% endif %}
+    {% if not state.settings.show_claimed_pct %}
+    /* v38 — Admin toggle: Claimed % column hidden until admin enables it */
+    .claimed-pct-col { display: none !important; }
+    {% endif %}
     .pending-first-bucket { font-style: italic; color: #8a5a00 !important; background: #fff8ee !important; font-weight: 600; font-size: 11px; }
 
     @media (max-width: 760px) {
@@ -274,6 +278,7 @@
               <th>Issue %</th>
               <th class="num">Approved</th>
               <th>Approval %</th>
+              <th class="num claimed-pct-col" style="white-space:normal;max-width:85px;background:#eef2ff;color:#1e40af">Claimed %</th>
             </tr>
           </thead>
           <tbody></tbody>
@@ -307,6 +312,7 @@
               <th>Issue %</th>
               <th class="num">Approved</th>
               <th>Approval %</th>
+              <th class="num claimed-pct-col" style="white-space:normal;max-width:85px;background:#eef2ff;color:#1e40af">Claimed %</th>
             </tr>
           </thead>
           <tbody></tbody>
@@ -338,6 +344,7 @@
               <th>Issue %</th>
               <th class="num">Approved</th>
               <th>Approval %</th>
+              <th class="num claimed-pct-col" style="white-space:normal;max-width:85px;background:#eef2ff;color:#1e40af">Claimed %</th>
             </tr>
           </thead>
           <tbody></tbody>
@@ -372,6 +379,7 @@
               <th>Issue %</th>
               <th class="num">Approved</th>
               <th>Approval %</th>
+              <th class="num claimed-pct-col" style="white-space:normal;max-width:85px;background:#eef2ff;color:#1e40af">Claimed %</th>
             </tr>
           </thead>
           <tbody></tbody>
@@ -405,6 +413,7 @@
               <th>Issue %</th>
               <th class="num">Approved</th>
               <th>Approval %</th>
+              <th class="num claimed-pct-col" style="white-space:normal;max-width:85px;background:#eef2ff;color:#1e40af">Claimed %</th>
             </tr>
           </thead>
           <tbody></tbody>
@@ -508,10 +517,12 @@ function renderTehsils(){
         +'<td style="text-align:center">'+pctCircle(t.issued,t.target)+'</td>'
         +'<td class="num">'+t.approved.toLocaleString()+'</td>'
         +'<td style="text-align:center">'+pctCircle(t.approved,t.issued,'green')+'</td>'
+        +'<td class="num claimed-pct-col" style="color:#1e40af;background:#eef2ff">'+(+(t.claimedPct||0)).toFixed(1)+'%</td>'
         +'</tr>';
   }
-  var gT=0,gI=0,gA=0,gVR=0;
-  for(var i=0;i<DATA.tehsils.length;i++){ var t=DATA.tehsils[i]; gT+=t.target;gI+=t.issued;gA+=t.approved;gVR+=t.totalVillages||0; }
+  var gT=0,gI=0,gA=0,gVR=0,gBT=0,gBC=0;
+  for(var i=0;i<DATA.tehsils.length;i++){ var t=DATA.tehsils[i]; gT+=t.target;gI+=t.issued;gA+=t.approved;gVR+=t.totalVillages||0;gBT+=(t.bucketTotal||0);gBC+=(t.bucketClaimed||0); }
+  var gClaimedPct = gBT>0 ? (gBC/gBT*100) : 0;
   document.querySelector('#tehsilTable tbody').innerHTML=body;
   document.querySelector('#tehsilTable tfoot').innerHTML='<tr class="totals-row"><td colspan="2">TOTAL</td>'
     +'<td class="num">'+gVR.toLocaleString()+'</td>'
@@ -522,6 +533,7 @@ function renderTehsils(){
     +'<td style="text-align:center">'+pctCircle(gI,gT)+'</td>'
     +'<td class="num">'+gA.toLocaleString()+'</td>'
     +'<td style="text-align:center">'+pctCircle(gA,gI,'green')+'</td>'
+    +'<td class="num claimed-pct-col" style="color:#1e40af;background:#eef2ff"><strong>'+gClaimedPct.toFixed(1)+'%</strong></td>'
     +'</tr>';
   var h=document.getElementById('tehsilAddRangeHdr'); if(h) h.innerHTML='Additions between<br><small style="font-weight:400;color:#a86416">'+addRangeLabel()+'</small>';
 }
@@ -554,7 +566,9 @@ function renderVillages(tehsilName){
         +pendCell
         +'<td>'+pctBar(v.issued,v.target)+'</td>'
         +'<td class="num">'+v.approved.toLocaleString()+'</td>'
-        +'<td>'+pctBar(v.approved,v.issued)+'</td></tr>';
+        +'<td>'+pctBar(v.approved,v.issued)+'</td>'
+        +'<td class="num claimed-pct-col" style="color:#1e40af;background:#eef2ff">'+(+(v.claimedPct||0)).toFixed(1)+'%</td>'
+        +'</tr>';
   }
   document.querySelector('#villageTable tbody').innerHTML=body;
   document.querySelector('#villageTable tfoot').innerHTML='<tr class="totals-row"><td colspan="2">TOTAL</td>'
@@ -564,7 +578,9 @@ function renderVillages(tehsilName){
     +'<td class="num pending-col pending-col-tehsil" style="color:#a63434;background:#fef2f2"><strong>'+totPend.toLocaleString()+'</strong></td>'
     +'<td>'+pctBar(t.issued,t.target)+'</td>'
     +'<td class="num">'+t.approved.toLocaleString()+'</td>'
-    +'<td>'+pctBar(t.approved,t.issued)+'</td></tr>';
+    +'<td>'+pctBar(t.approved,t.issued)+'</td>'
+    +'<td class="num claimed-pct-col" style="color:#1e40af;background:#eef2ff"><strong>'+(+(t.claimedPct||0)).toFixed(1)+'%</strong></td>'
+    +'</tr>';
   var h=document.getElementById('villageAddRangeHdr'); if(h) h.innerHTML='Additions between<br><small style="font-weight:400;color:#a86416">'+addRangeLabel()+'</small>';
 }
 
@@ -579,17 +595,18 @@ function cdCollect(){
       // Treat 'NA' / 'N/A' / 'Not Available' as 'no director assigned' — skip.
       var nUpper = String(v.campDirector.n).trim().toUpperCase();
       if (nUpper === 'NA' || nUpper === 'N/A' || nUpper === 'NOT AVAILABLE') continue;
-      vs.push({village:v.village,target:v.target,issued:v.issued,approved:v.approved,issuedBaseline:v.issuedBaseline||0,pending:v.pending||0,datedCounts:v.datedCounts||{},dir:{name:v.campDirector.n,phone:v.campDirector.p||''}});
+      vs.push({village:v.village,target:v.target,issued:v.issued,approved:v.approved,issuedBaseline:v.issuedBaseline||0,pending:v.pending||0,datedCounts:v.datedCounts||{},dir:{name:v.campDirector.n,phone:v.campDirector.p||''},bucketTotal:v.bucketTotal||0,bucketClaimed:v.bucketClaimed||0,claimedPct:v.claimedPct||0});
     }
     if(vs.length) out.push({tehsil:t.tehsil,villages:vs});
   }
   return out;
 }
 function renderCDTehsils(){
-  var data=cdCollect(),body='',gT=0,gI=0,gA=0,gB=0,gV=0,gAR=0,gPend=0,allSet={};
+  var data=cdCollect(),body='',gT=0,gI=0,gA=0,gB=0,gV=0,gAR=0,gPend=0,allSet={},gBT=0,gBC=0;
   for(var i=0;i<data.length;i++){
-    var t=data[i],tg=0,is=0,ap=0,ar=0,pend=0,ds={};
-    for(var j=0;j<t.villages.length;j++){ var v=t.villages[j]; tg+=v.target;is+=v.issued;ap+=v.approved; ar+=villageAddInRange(v,addFrom,addTo); pend+=(v.pending||0); var k=cdNormName(v.dir.name); ds[k]=1; allSet[k]=1; }
+    var t=data[i],tg=0,is=0,ap=0,ar=0,pend=0,bt=0,bc=0,ds={};
+    for(var j=0;j<t.villages.length;j++){ var v=t.villages[j]; tg+=v.target;is+=v.issued;ap+=v.approved; ar+=villageAddInRange(v,addFrom,addTo); pend+=(v.pending||0); bt+=(v.bucketTotal||0); bc+=(v.bucketClaimed||0); var k=cdNormName(v.dir.name); ds[k]=1; allSet[k]=1; }
+    var cpct = bt>0 ? (bc/bt*100) : 0;
     var safe=t.tehsil.replace(/'/g,"\\'");
     body+='<tr class="clickable" onclick="showCDDirectors(\''+safe+'\')">'
       +'<td>'+(i+1)+'</td><td><strong>'+esc(t.tehsil)+'</strong></td>'
@@ -601,11 +618,14 @@ function renderCDTehsils(){
       +'<td class="num pending-col" style="color:#a63434;background:#fef2f2">'+pend.toLocaleString()+'</td>'
       +'<td>'+pctBar(is,tg,'orange')+'</td>'
       +'<td class="num">'+ap.toLocaleString()+'</td>'
-      +'<td>'+pctBar(ap,is,'green')+'</td></tr>';
-    gT+=tg;gI+=is;gA+=ap;gV+=t.villages.length;gAR+=ar;gPend+=pend;
+      +'<td>'+pctBar(ap,is,'green')+'</td>'
+      +'<td class="num claimed-pct-col" style="color:#1e40af;background:#eef2ff">'+cpct.toFixed(1)+'%</td>'
+      +'</tr>';
+    gT+=tg;gI+=is;gA+=ap;gV+=t.villages.length;gAR+=ar;gPend+=pend;gBT+=bt;gBC+=bc;
   }
   var gD=Object.keys(allSet).length;
-  document.querySelector('#cdTehsilTable tbody').innerHTML=body||'<tr><td colspan="11" style="text-align:center;color:#888;padding:30px">No camp-director data yet.</td></tr>';
+  var gCPct = gBT>0 ? (gBC/gBT*100) : 0;
+  document.querySelector('#cdTehsilTable tbody').innerHTML=body||'<tr><td colspan="12" style="text-align:center;color:#888;padding:30px">No camp-director data yet.</td></tr>';
   document.querySelector('#cdTehsilTable tfoot').innerHTML='<tr class="totals-row"><td colspan="2">TOTAL</td>'
     +'<td class="num">'+gD+'</td><td class="num">'+gV+'</td>'
     +'<td class="num">'+gT.toLocaleString()+'</td>'
@@ -614,7 +634,9 @@ function renderCDTehsils(){
     +'<td class="num pending-col" style="color:#a63434;background:#fef2f2"><strong>'+gPend.toLocaleString()+'</strong></td>'
     +'<td>'+pctBar(gI,gT,'orange')+'</td>'
     +'<td class="num">'+gA.toLocaleString()+'</td>'
-    +'<td>'+pctBar(gA,gI,'green')+'</td></tr>';
+    +'<td>'+pctBar(gA,gI,'green')+'</td>'
+    +'<td class="num claimed-pct-col" style="color:#1e40af;background:#eef2ff"><strong>'+gCPct.toFixed(1)+'%</strong></td>'
+    +'</tr>';
   var h=document.getElementById('cdTehsilAddRangeHdr'); if(h) h.innerHTML='Additions between<br><small style="font-weight:400;color:#a86416">'+addRangeLabel()+'</small>';
   document.getElementById('cdTehsilCount').textContent=data.length+' tehsils · '+gV+' villages · '+gD+' directors';
 }
@@ -646,11 +668,12 @@ function renderCDDirectors(tehsilName){
     if (b._issuePct !== a._issuePct) return b._issuePct - a._issuePct;
     return a.name.localeCompare(b.name);  // tie-break by name
   });
-  var body='',gT=0,gI=0,gA=0,gB=0,gV=0,gAR=0,gPend=0;
+  var body='',gT=0,gI=0,gA=0,gB=0,gV=0,gAR=0,gPend=0,gBT=0,gBC=0;
   for(var d=0;d<dirs.length;d++){
-    var dir=dirs[d]; var tg=0,is=0,ap=0,ar=0,pend=0;
-    for(var k=0;k<dir.villages.length;k++){ tg+=dir.villages[k].target; is+=dir.villages[k].issued; ap+=dir.villages[k].approved; ar+=villageAddInRange(dir.villages[k],addFrom,addTo); pend+=(dir.villages[k].pending||0); }
-    gT+=tg;gI+=is;gA+=ap;gV+=dir.villages.length;gAR+=ar;gPend+=pend;
+    var dir=dirs[d]; var tg=0,is=0,ap=0,ar=0,pend=0,bt=0,bc=0;
+    for(var k=0;k<dir.villages.length;k++){ tg+=dir.villages[k].target; is+=dir.villages[k].issued; ap+=dir.villages[k].approved; ar+=villageAddInRange(dir.villages[k],addFrom,addTo); pend+=(dir.villages[k].pending||0); bt+=(dir.villages[k].bucketTotal||0); bc+=(dir.villages[k].bucketClaimed||0); }
+    var cpct = bt>0 ? (bc/bt*100) : 0;
+    gT+=tg;gI+=is;gA+=ap;gV+=dir.villages.length;gAR+=ar;gPend+=pend;gBT+=bt;gBC+=bc;
     var multi=dir.villages.length>1;
     var safeT=tehsilName.replace(/'/g,"\\'"), safeK=dir.key.replace(/'/g,"\\'");
     var onclk=multi?' class="clickable" onclick="showCDVillages(\''+safeT+'\',\''+safeK+'\')"':'';
@@ -666,8 +689,11 @@ function renderCDDirectors(tehsilName){
       +'<td class="num pending-col" style="color:#a63434;background:#fef2f2">'+pend.toLocaleString()+'</td>'
       +'<td>'+pctBar(is,tg,'orange')+'</td>'
       +'<td class="num">'+ap.toLocaleString()+'</td>'
-      +'<td>'+pctBar(ap,is,'green')+'</td></tr>';
+      +'<td>'+pctBar(ap,is,'green')+'</td>'
+      +'<td class="num claimed-pct-col" style="color:#1e40af;background:#eef2ff">'+cpct.toFixed(1)+'%</td>'
+      +'</tr>';
   }
+  var gCPct = gBT>0 ? (gBC/gBT*100) : 0;
   document.querySelector('#cdDirectorTable tbody').innerHTML=body;
   document.querySelector('#cdDirectorTable tfoot').innerHTML='<tr class="totals-row"><td colspan="2">TOTAL</td>'
     +'<td class="num">'+gV+'</td><td class="num">'+gT.toLocaleString()+'</td>'
@@ -676,7 +702,9 @@ function renderCDDirectors(tehsilName){
     +'<td class="num pending-col" style="color:#a63434;background:#fef2f2"><strong>'+gPend.toLocaleString()+'</strong></td>'
     +'<td>'+pctBar(gI,gT,'orange')+'</td>'
     +'<td class="num">'+gA.toLocaleString()+'</td>'
-    +'<td>'+pctBar(gA,gI,'green')+'</td></tr>';
+    +'<td>'+pctBar(gA,gI,'green')+'</td>'
+    +'<td class="num claimed-pct-col" style="color:#1e40af;background:#eef2ff"><strong>'+gCPct.toFixed(1)+'%</strong></td>'
+    +'</tr>';
   var h=document.getElementById('cdDirectorAddRangeHdr'); if(h) h.innerHTML='Additions between<br><small style="font-weight:400;color:#a86416">'+addRangeLabel()+'</small>';
   document.getElementById('cdDirTitle').textContent='Camp Directors in '+tehsilName;
   document.getElementById('cdDirBreadcrumb').textContent=tehsilName;
@@ -693,10 +721,10 @@ function renderCDVillages(tehsilName,dirKey){
   if(!vs.length){ showCDDirectors(tehsilName); return; }
   // Sort villages under this director by issue % high → low
   vs.sort(function(a,b){ var pa=a.target>0?a.issued/a.target:-1; var pb=b.target>0?b.issued/b.target:-1; return pb-pa; });
-  var body='',gT=0,gI=0,gA=0,gAR=0,gPend=0;
+  var body='',gT=0,gI=0,gA=0,gAR=0,gPend=0,gBT=0,gBC=0;
   for(var j=0;j<vs.length;j++){
     var v=vs[j], ar=villageAddInRange(v,addFrom,addTo), pend=v.pending||0;
-    gT+=v.target;gI+=v.issued;gA+=v.approved;gAR+=ar;gPend+=pend;
+    gT+=v.target;gI+=v.issued;gA+=v.approved;gAR+=ar;gPend+=pend;gBT+=(v.bucketTotal||0);gBC+=(v.bucketClaimed||0);
     body+='<tr><td>'+(j+1)+'</td><td><strong>'+esc(v.village)+'</strong></td>'
       +'<td class="num">'+v.target.toLocaleString()+'</td>'
       +'<td class="num"><strong>'+v.issued.toLocaleString()+'</strong></td>'
@@ -704,8 +732,11 @@ function renderCDVillages(tehsilName,dirKey){
       +'<td class="num pending-col" style="color:#a63434;background:#fef2f2">'+pend.toLocaleString()+'</td>'
       +'<td>'+pctBar(v.issued,v.target,'orange')+'</td>'
       +'<td class="num">'+v.approved.toLocaleString()+'</td>'
-      +'<td>'+pctBar(v.approved,v.issued,'green')+'</td></tr>';
+      +'<td>'+pctBar(v.approved,v.issued,'green')+'</td>'
+      +'<td class="num claimed-pct-col" style="color:#1e40af;background:#eef2ff">'+(+(v.claimedPct||0)).toFixed(1)+'%</td>'
+      +'</tr>';
   }
+  var gCPct = gBT>0 ? (gBC/gBT*100) : 0;
   document.querySelector('#cdVillageTable tbody').innerHTML=body;
   document.querySelector('#cdVillageTable tfoot').innerHTML='<tr class="totals-row"><td colspan="2">TOTAL</td>'
     +'<td class="num">'+gT.toLocaleString()+'</td>'
@@ -714,7 +745,9 @@ function renderCDVillages(tehsilName,dirKey){
     +'<td class="num pending-col" style="color:#a63434;background:#fef2f2"><strong>'+gPend.toLocaleString()+'</strong></td>'
     +'<td>'+pctBar(gI,gT,'orange')+'</td>'
     +'<td class="num">'+gA.toLocaleString()+'</td>'
-    +'<td>'+pctBar(gA,gI,'green')+'</td></tr>';
+    +'<td>'+pctBar(gA,gI,'green')+'</td>'
+    +'<td class="num claimed-pct-col" style="color:#1e40af;background:#eef2ff"><strong>'+gCPct.toFixed(1)+'%</strong></td>'
+    +'</tr>';
   var h=document.getElementById('cdVillageAddRangeHdr'); if(h) h.innerHTML='Additions between<br><small style="font-weight:400;color:#a86416">'+addRangeLabel()+'</small>';
   document.getElementById('cdVilTitle').textContent='Villages under '+dirName;
   document.getElementById('cdVilBreadcrumb').textContent=tehsilName+' › '+dirName;
