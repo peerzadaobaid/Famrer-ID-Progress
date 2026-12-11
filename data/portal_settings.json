@@ -1,5 +1,6 @@
 {
   "new_batch_start_label": "22 Oct",
+  "show_claimed_pct": true,
   "show_new_batch_villages": true,
   "show_pending_entries": true,
   "show_pending_entries_tehsil": true
